@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why 1500 on Lichess is not 1500 on Chess.com</title>
+<meta name="description" content="An interactive expected-score widget that shows why chess ratings only mean something inside their own pool, with the Elo and Glicko formulas worked through.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<h1>Rating-pool explainer: why 1500 on Lichess is not 1500 on Chess.com</h1>
+<p class="lede">A rating is a prediction about results against other people in the same pool. This page lets you play with that prediction, and shows why the same number on two different sites cannot be compared directly.</p>
+</header>
+
+<main>
+<section class="tool" aria-labelledby="tool-h">
+<h2 id="tool-h">Expected-score widget</h2>
+<div class="grid">
+<div><label for="ra">Your rating</label><input id="ra" type="number" value="1500" step="10"></div>
+<div><label for="rb">Opponent's rating (same pool)</label><input id="rb" type="number" value="1400" step="10"></div>
+<div><label for="rd">Opponent's rating deviation (Glicko RD, optional)</label><input id="rd" type="number" value="" min="0" max="500" step="10" placeholder="leave empty for plain Elo"></div>
+<div><label for="games">Number of games</label><input id="games" type="number" value="10" min="1" max="1000"></div>
+</div>
+<div id="out" class="verdict ok" aria-live="polite"></div>
+<h3>Same gap, different pools</h3>
+<p>Add or subtract the same amount from both ratings. If the expected score never changes, you have just seen why absolute numbers do not transfer between pools.</p>
+<div class="row"><button type="button" id="shiftDown">Both -200</button><button type="button" id="shiftUp">Both +200</button></div>
+<h3>Rating gap table</h3>
+<table id="gapTable"><thead><tr><th>Rating gap</th><th>Expected score of the higher-rated player</th><th>Out of 10 games</th></tr></thead><tbody></tbody></table>
+</section>
+
+<article>
+<h2>How to use the widget</h2>
+<ol>
+<li>Enter your rating and an opponent's rating <strong>from the same site and the same time control</strong>, for example both Lichess blitz or both FIDE standard.</li>
+<li>Read the expected score: the average points per game the rating system predicts for you. 0.64 means 6.4 points out of 10 games, counting a draw as half a point.</li>
+<li>Optionally enter the opponent's rating deviation (RD). Lichess and Chess.com both use Glicko-family systems, in which every rating carries an uncertainty. A high RD pulls the prediction toward 50%, because the system is less sure how strong that opponent really is.</li>
+<li>Press "Both -200" or "Both +200" a few times. The expected score does not move at all. Only the <em>difference</em> enters the formula.</li>
+</ol>
+
+<h2>The formula, written out</h2>
+<p>The classic Elo expected score of player A against player B is:</p>
+<pre><code>E_A = 1 / (1 + 10^((R_B - R_A) / 400))</code></pre>
+<p>Glicko keeps the same shape but shrinks the rating difference by a factor g that depends on the opponent's rating deviation:</p>
+<pre><code>q    = ln(10) / 400
+g(RD) = 1 / sqrt(1 + 3 q^2 RD^2 / pi^2)
+E_A  = 1 / (1 + 10^(-g(RD_B) (R_A - R_B) / 400))</code></pre>
+<p>With RD = 50, g is about 0.988, so the prediction is almost identical to Elo. With RD = 350, g drops to about 0.669 and a 100-point gap predicts only 0.595 instead of 0.640.</p>
+
+<h2>Worked examples</h2>
+<table>
+<thead><tr><th>Ratings (same pool)</th><th>Opponent RD</th><th>Expected score</th></tr></thead>
+<tbody>
+<tr><td>1500 vs 1400</td><td>none (Elo)</td><td>0.640</td></tr>
+<tr><td>1700 vs 1600</td><td>none (Elo)</td><td>0.640</td></tr>
+<tr><td>1500 vs 1300</td><td>none (Elo)</td><td>0.760</td></tr>
+<tr><td>1500 vs 1400</td><td>50</td><td>0.638</td></tr>
+<tr><td>1500 vs 1400</td><td>350</td><td>0.595</td></tr>
+<tr><td>1800 vs 1500</td><td>200</td><td>0.811</td></tr>
+</tbody>
+</table>
+<p>The first two rows are the whole argument in miniature. 1500 vs 1400 and 1700 vs 1600 are the same prediction. Nothing in the maths says what a "1500 player" can do in absolute terms; it only says how that player should score against the people around them.</p>
+
+<h2>Why the pools drift apart</h2>
+<p>Because a rating only measures results against the same population, three things decide where the numbers settle on any site:</p>
+<ul>
+<li><strong>The starting point.</strong> Lichess starts new accounts at 1500 with a large rating deviation. Chess.com lets new members pick a starting level that sets their initial rating. FIDE players enter the list after a set of rated games against rated opponents. Different entry points push the whole scale up or down.</li>
+<li><strong>Who plays there.</strong> Each site has its own mix of beginners, club players and titled players, and its own share of casual accounts that play a few games and stop. The middle of the distribution sits in a different place on each site.</li>
+<li><strong>The update rules.</strong> FIDE uses Elo with fixed K-factors (40 for new and young players, 20 below 2400, 10 after reaching 2400) and a minimum rating of 1400. Lichess uses Glicko-2 and Chess.com uses Glicko. Separate rules per time control (bullet, blitz, rapid, classical) create separate pools even on one site.</li>
+</ul>
+<p>So a Lichess blitz 1500, a Chess.com blitz 1500 and a FIDE 1500 are three different statements about three different groups of people. Online "conversion charts" are fitted from players who happen to have accounts on both sites; they can be a rough guide, but they are not part of any rating system and they change as the populations change. This page deliberately does not offer one.</p>
+
+<h2>What you can compare</h2>
+<ul>
+<li><strong>Your own progress inside one pool.</strong> Going from 1400 to 1550 in Lichess rapid over six months means something.</li>
+<li><strong>Your expected score against a given opponent in the same pool.</strong> That is exactly what the widget computes.</li>
+<li><strong>Percentiles.</strong> Being in the top 30% of active rapid players on a site is a more portable statement than the raw number, although the populations still differ.</li>
+</ul>
+<p>I built ChessMoveCalc, a set of free chess calculators, and the question "what is my Chess.com rating on Lichess?" comes up constantly. For a longer write-up with the history of each system, see <a href="https://chessmovecalc.com/blog/chesscom-vs-lichess-vs-fide-ratings/">how the three rating pools compare</a>.</p>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Plugging a Chess.com rating and a Lichess rating into the same expected-score formula. The output is meaningless because the two numbers were never on one scale.</li>
+<li>Comparing blitz with rapid on the same site. They are separate pools with separate histories.</li>
+<li>Reading a provisional rating as precise. A high RD means the system itself is not sure yet; the widget shows how much that softens predictions.</li>
+</ul>
+
+<h2>FAQ</h2>
+<h3>Is the 400 in the formula special?</h3>
+<p>It is a scale choice: with it, a 400-point gap predicts about 0.909 for the stronger player, roughly ten to one odds. Any pool using the formula inherits that scale, but not a shared zero point.</p>
+<h3>Does the widget store anything?</h3>
+<p>No. Everything is calculated in your browser, there are no external scripts and no trackers.</p>
+
+<h2>Takeaway</h2>
+<p>A rating is a relative number. The formulas care only about the gap between two players in the same pool, so equal numbers on different sites are not equal strength. Use ratings to compare yourself with your own past and with opponents in the same pool.</p>
+</article>
+</main>
+<footer>
+<p>Source: <a href="https://github.com/chessmovecalc-spec/rating-pool-explainer">github.com/chessmovecalc-spec/rating-pool-explainer</a> (MIT).</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
